@@ -2314,6 +2314,7 @@ html.pw-saver .sky{display:none}
     <h4>Display</h4>
     <div class="setrow"><span>Theme</span><button class="icon-btn" id="themeBtn" aria-label="Switch to dark mode"><svg class="i"><use href="#i-moon" id="themeIc"/></svg></button></div>
     <div class="setrow"><span>Soft sounds</span><button class="icon-btn" id="soundBtn" aria-label="Toggle soft sounds" aria-pressed="false"><svg class="i"><use href="#i-mute" id="soundIc"/></svg></button></div>
+    <label class="setrow" for="backgroundTrainSound"><span>Train sound in background</span><select class="inp pw-sel" id="backgroundTrainSound"><option value="pause">Pause when I switch tabs</option><option value="play">Keep playing</option></select></label>
     <label class="setrow" for="pwSel"><span>Battery saver</span><select class="inp pw-sel" id="pwSel"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></label>
     <p class="help" id="pwHelp"></p>
   </section>
@@ -3170,7 +3171,7 @@ function ap45(X){if(J9.t-(J9.apt45||0)<.1)return;J9.apt45=J9.t;let tg=0,sq=0,lp=
   if(X&&X.tv&&(X.tv.ph==='wait'||X.tv.ph==='out')&&J9.vk43!=null&&!J9.vh&&J9.ppk){const dk=Math.abs(J9.ck43-J9.vk43),a=Math.max(0,1-dk/1.5),kmh=Math.abs(J9.vdv||0)/J9.ppk*3600;
     tg=a*a*(.12+.88*Math.min(1,kmh/40))*.5;if(kmh<1)tg=Math.min(tg,.025);lp=180+1000*a*Math.min(1,kmh/30+.15);rt=Math.min(9,kmh/10);
     sq=dk<.4&&kmh>2&&kmh<45&&(J9.vk43<J9.ck43)===((J9.vdv||0)>0)?Math.min(1,(.4-dk)/.25)*.035:0;}
-  if(!snPref9()||reduced||document.hidden){tg=0;sq=0;}let A=J9.ap45;
+  if(!snPref9()||reduced||(document.hidden&&!snBackground9())){tg=0;sq=0;}let A=J9.ap45;
   if(!A){if(!tg)return;let ac=SN9.ac;try{if(!ac)ac=SN9.ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}if(ac.state==='suspended')ac.resume();
     const m=ac.createGain();m.gain.value=0;m.connect(ac.destination);const n=ac.createBufferSource();n.buffer=snWhite9(ac);n.loop=true;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=250;
     const am=ac.createGain();am.gain.value=.7;n.connect(f);f.connect(am);am.connect(m);const lf=ac.createOscillator();lf.type='square';lf.frequency.value=.01;const lg=ac.createGain();lg.gain.value=.3;lf.connect(lg);lg.connect(am.gain);
@@ -3725,7 +3726,7 @@ const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)docume
 /* ================= settings ================= */
 function openSettings(o){
   document.body.classList.toggle('settings',o);$('#drawer').setAttribute('aria-hidden',!o);
-  if(o){$('#remDays').value=String(S.remDays??2);$('#remNotify').checked=!!S.notify;$('#startDate').value=S.start;$('#salaryInput').value=S.salary;$('#salaryCur').value=S.salCur;$('#expInput').value=S.exp||'';$('#expCur').value=S.expCur;$('#savInput').value=S.sav||'';$('#bonusCur').value=S.salCur;$('#paydayInput').value=S.payday;$('#bonusDate').value=todayStr();renderBonuses();$('#closeSettings').focus();}
+  if(o){$('#remDays').value=String(S.remDays??2);$('#remNotify').checked=!!S.notify;$('#backgroundTrainSound').value=snBackground9()?'play':'pause';$('#startDate').value=S.start;$('#salaryInput').value=S.salary;$('#salaryCur').value=S.salCur;$('#expInput').value=S.exp||'';$('#expCur').value=S.expCur;$('#savInput').value=S.sav||'';$('#bonusCur').value=S.salCur;$('#paydayInput').value=S.payday;$('#bonusDate').value=todayStr();renderBonuses();$('#closeSettings').focus();}
 }
 $('#openSettings').onclick=()=>openSettings(true);
 $('#closeSettings').onclick=()=>openSettings(false);
@@ -4694,6 +4695,13 @@ function hud9(R,km,done,sp){const T=x=>{const e=document.getElementById(x[0]);if
 /* ---------- sound, made live with Web Audio (off until you switch it on) ---------- */
 const SN9={ac:null,on:false,kind:'',m:null,nodes:[],tm:null};
 const snPref9=()=>{try{return localStorage.getItem('mq:snd')==='1';}catch(e){return false;}};
+const snBackground9=()=>{try{return localStorage.getItem('mq:bg-snd')==='1';}catch(e){return false;}};
+$('#backgroundTrainSound').addEventListener('change',event=>{
+  const keepPlaying=event.currentTarget.value==='play';
+  try{localStorage.setItem('mq:bg-snd',keepPlaying?'1':'0');}catch(_){}
+  if(!keepPlaying&&document.hidden)snStop9();
+  else if(keepPlaying&&document.hidden&&SN9.ac?.state==='suspended')SN9.ac.resume().catch(()=>{});
+});
 function snNoise9(ac){const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=l*3.5;}const s=ac.createBufferSource();s.buffer=b;s.loop=true;return s;}
 function snWhite9(ac){const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b;}
 function snStop9(){if(SN9.tm){clearInterval(SN9.tm);SN9.tm=null;}const ac=SN9.ac;if(ac&&SN9.m){const m=SN9.m,ns=SN9.nodes;m.gain.setTargetAtTime(0,ac.currentTime,.25);setTimeout(()=>{ns.forEach(n=>{try{n.stop&&n.stop();}catch(e){}try{n.disconnect();}catch(e){}});},900);}SN9.m=null;SN9.nodes=[];SN9.kind='';SN9.on=false;try{speechSynthesis.cancel();}catch(e){}}
@@ -4964,7 +4972,11 @@ AMB12.station=function(H){[[380,1],[950,.6],[2300,.3]].forEach(([f,w],i)=>{const
   H.every(()=>rnd11(30,45),t=>TX12.chime(H,t,.6));H.every(()=>rnd11(25,60),t=>{H.tone(t,rnd11(270,300),1.4,.008,'sawtooth');H.tone(t,rnd11(340,360),1.4,.006,'sawtooth');});};
 function snBtn9(kind){const b=$('#stSnd');if(!b)return;b.hidden=!kind;if(!kind)return;const on=snPref9();b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Turn sound off':'Turn sound on');b.innerHTML=`<svg class="i" aria-hidden="true"><use href="#i-${on?'vol':'mute'}"/></svg>`;}
 function snToggle9(e){e.stopPropagation();const on=!snPref9();try{localStorage.setItem('mq:snd',on?'1':'0');}catch(_){}const k=S8.s&&S8.s.jr;if(on&&k)snStart9(k);else snStop9();snBtn9(k);}
-setInterval(()=>{if(SN9.on&&(document.hidden||!qdId||!S8.s||S8.s.jr!==SN9.kind))snStop9();},600);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&SN9.ac?.state==='suspended')SN9.ac.resume().catch(()=>{});
+  if(document.hidden&&!snBackground9())snStop9();
+});
+setInterval(()=>{if(SN9.on&&((document.hidden&&!snBackground9())||!qdId||!S8.s||S8.s.jr!==SN9.kind))snStop9();},600);
 addEventListener('pointerdown',()=>{if(!SN9.on&&qdId&&S8.s&&S8.s.jr&&snPref9())snStart9(S8.s.jr);},true);
 /* shared scene object: subclasses give route R and draw(c,W,H,dt) */
 function J9S(o){return Object.assign({jr:o.kind,gnd:'#0B1026',
